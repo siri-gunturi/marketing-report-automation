@@ -1,0 +1,50 @@
+---
+description: Orchestrate campaign report generation (Canvas ID → metrics → Confluence); IDE + Slack
+alwaysApply: true
+---
+
+# Campaign report orchestration
+
+When the user asks to make / generate / build a **campaign report** for a Canvas (or campaign) — in **IDE chat** or via **Slack** `@Cursor` in `#campaign-reports`:
+
+## 1. Resolve campaign type → headers Skill
+
+**Infer mechanic from campaign knowledge** (Confluence brief / 0T2R Campaign Summary / Canvas name / Linear). Do not default to asking if evidence is clear.
+
+| Signals | Skill |
+|---------|-------|
+| Flash Sale, prepurchase, inKind Cash bonus (time-boxed) | `report-headers-flash-sale` |
+| Percent Back, % Back, Fixed-%-back | `report-headers-percent-back` |
+| Offer Campaign, Fixed-$-off, Universal Offer, Standard Offer, Restaurant Week ($ off), personalized $ off | `report-headers-fixed-dollar-offer` |
+
+Ask once only if still ambiguous after a quick Confluence/Braze name lookup.
+
+## 2. Run pipeline (MVP)
+
+1. Resolve `CANVAS_ID` → `CANVAS_API_ID` if the user passed a non-UUID Braze id.
+2. Read the matching report-headers Skill + `braze-tables`.
+3. **Campaign knowledge (required):** Search Confluence for this campaign’s docs (0T2R Campaign Summary, Testing Spec, Offer Spec, Braze Setup, related readouts). Extract every KPI question and requested comparison. Answer them in the report from computed metrics — do not skip because the user only asked for “a report.”
+4. `python fetch_metrics.py <canvas_api_id>` (use `.venv/bin/python` if needed).
+5. Validate `metrics_output.json`: **Stop on WARNING or ERROR**.
+6. **Primary deliverable:** Create a **Confluence** page using that Skill’s **mandatory headers** (exact H2/H3 names + order). Fill MVP sections from metrics; Later sections = `_Pending — post-MVP_`.
+7. **Open rates are required** for every campaign: email human open rate always (when email sent); push unique open rate whenever push was sent. Put them under Engagement.
+8. Prefer nesting under the Automating Reports project page (personal space) unless the user names another space/parent.
+9. Return: **Confluence URL** + one-line metric summary + which Skill was used.
+10. **Do not** build PowerPoint unless the user explicitly asks for slides/PPT.
+
+## 3. Slack trigger
+
+See `docs/slack-trigger.md`. Request form:
+
+`@Cursor make the report for Canvas <CANVAS_API_ID>`
+
+Requires Cloud Agent Snowflake secrets (`.env.example`). Quality gate: DQ in `fetch_metrics.py`.
+
+## 4. Hard rules
+
+- Scripts compute numbers; never invent metric values for Confluence.
+- Do not invent Braze table/column names — use `braze-tables`.
+- Pass `CANVAS_API_ID` (UUID) into `fetch_metrics.py`; resolve from `CANVAS_ID` when needed.
+- Header names come only from the selected report-headers Skill.
+- Always look up Confluence campaign docs and answer the KPI questions / comparisons those pages define.
+- Always report open rates (email at minimum; every channel that has an open event).

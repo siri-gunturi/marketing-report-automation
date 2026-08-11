@@ -1,0 +1,70 @@
+{
+  "canvas_id": "38b910ec-bd31-4bff-9bb7-fc5f49167081",
+  "campaign_name": "DUPLICATED July One Day Flash Sale First Wave - 7/25/2026",
+  "date_range": "2026-07-25 \u2192 2026-07-25",
+  "audience_size": 1032923,
+  "generated_at": "2026-08-11T15:24:29.799708+00:00",
+  "email": {
+    "touches": 955935,
+    "deliveries": 945029,
+    "opens": 72024,
+    "open_rate": 0.076214,
+    "clicks": 8003,
+    "click_rate": 0.008469,
+    "unsubs": 2579,
+    "unsub_rate": 0.002729
+  },
+  "claims": {
+    "users": 0,
+    "claim_rate": 0.0
+  },
+  "transactions": {
+    "users": 0,
+    "redeem_rate": 0.0,
+    "claim_to_redeem_rate": null
+  },
+  "canvas": {
+    "entry_users": 1032923
+  },
+  "definitions": {
+    "touches": "COUNT(*) on USERS_MESSAGES_EMAIL_SEND_SHARED (event ID unique)",
+    "deliveries": "COUNT(*) on USERS_MESSAGES_EMAIL_DELIVERY_SHARED",
+    "opens": "non-MACHINE_OPEN opens on USERS_MESSAGES_EMAIL_OPEN_SHARED",
+    "clicks": "non-bot clicks on USERS_MESSAGES_EMAIL_CLICK_SHARED",
+    "unsubs": "COUNT(*) on USERS_MESSAGES_EMAIL_UNSUBSCRIBE_SHARED",
+    "open_rate": "opens / deliveries",
+    "click_rate": "clicks / deliveries",
+    "unsub_rate": "unsubs / deliveries",
+    "claim_users": "DISTINCT EXTERNAL_USER_ID on USERS_CANVAS_CONVERSION_SHARED where behavior offer_claimed",
+    "claim_rate": "claim_users / deliveries",
+    "redeem_users": "DISTINCT EXTERNAL_USER_ID on USERS_CANVAS_CONVERSION_SHARED where behavior credit_redeemed",
+    "redeem_rate": "redeem_users / deliveries",
+    "claim_to_redeem_rate": "redeem_users / claim_users",
+    "entry_users": "DISTINCT EXTERNAL_USER_ID on USERS_CANVAS_ENTRY_SHARED"
+  },
+  "source_tables": [
+    "braze.datalake_sharing.CHANGELOGS_CANVAS_SHARED",
+    "braze.datalake_sharing.USERS_MESSAGES_EMAIL_SEND_SHARED",
+    "braze.datalake_sharing.USERS_MESSAGES_EMAIL_DELIVERY_SHARED",
+    "braze.datalake_sharing.USERS_MESSAGES_EMAIL_OPEN_SHARED",
+    "braze.datalake_sharing.USERS_MESSAGES_EMAIL_CLICK_SHARED",
+    "braze.datalake_sharing.USERS_MESSAGES_EMAIL_UNSUBSCRIBE_SHARED",
+    "braze.datalake_sharing.USERS_CANVAS_ENTRY_SHARED",
+    "braze.datalake_sharing.USERS_CANVAS_CONVERSION_SHARED"
+  ],
+  "dq": {
+    "status": "OK",
+    "checks": [
+      {
+        "name": "deliveries_gt_0",
+        "level": "OK",
+        "message": "deliveries=945029"
+      },
+      {
+        "name": "funnel_sanity",
+        "level": "OK",
+        "message": "touches=955935 \u2265 deliveries=945029 \u2265 opens=72024 \u2265 clicks=8003"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+.env
+metrics_output.json
+report_*.pptx
+!report_template.pptx
+__pycache__/
+*.pyc
+.venv/
+venv/
