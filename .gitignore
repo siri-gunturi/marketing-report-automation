@@ -1,4 +1,5 @@
 .env
+.env.example
 metrics_output.json
 report_*.pptx
 !report_template.pptx
