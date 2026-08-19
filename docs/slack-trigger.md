@@ -46,9 +46,11 @@ Set in Cursor Cloud Agent / Slack integration env (mirror `.env.example`):
 | `SNOWFLAKE_PRIVATE_KEY` or key file mount | JWT auth |
 | Optional `SNOWFLAKE_PASSWORD` | password auth instead of JWT |
 
-## Optional Automation
+## Linear Automation (primary M4 path)
 
-Cursor Automation on new `#campaign-reports` messages matching Canvas UUID / “make the report” — see REDEEM-1038.
+Preferred trigger is a Linear issue with label `campaign-report`, not a Slack message. See `docs/linear-automation.md`.
+
+Manual Slack `@Cursor` still works with the request format above.
 
 ## Quality gate
 

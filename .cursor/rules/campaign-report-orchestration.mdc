@@ -1,11 +1,11 @@
 ---
-description: Orchestrate campaign report generation (Canvas ID → metrics → Confluence); IDE + Slack
+description: Orchestrate campaign report generation (Canvas ID → metrics → Confluence); IDE + Slack + Linear
 alwaysApply: true
 ---
 
 # Campaign report orchestration
 
-When the user asks to make / generate / build a **campaign report** for a Canvas (or campaign) — in **IDE chat** or via **Slack** `@Cursor` in `#campaign-reports`:
+When asked to make / generate / build a **campaign report** — in **IDE chat**, via **Slack** `@Cursor` in `#campaign-reports`, or from a **Linear** `campaign-report` ticket / Cursor Automation:
 
 ## 1. Resolve campaign type → headers Skill
 
@@ -17,22 +17,23 @@ When the user asks to make / generate / build a **campaign report** for a Canvas
 | Percent Back, % Back, Fixed-%-back | `report-headers-percent-back` |
 | Offer Campaign, Fixed-$-off, Universal Offer, Standard Offer, Restaurant Week ($ off), personalized $ off | `report-headers-fixed-dollar-offer` |
 
-Ask once only if still ambiguous after a quick Confluence/Braze name lookup.
+Ask once only if still ambiguous after a quick Confluence/Braze name lookup. On Linear/Slack automations: if still ambiguous, comment on the Linear issue (or reply in Slack) and stop — do not guess.
 
 ## 2. Run pipeline (MVP)
 
 1. Resolve `CANVAS_ID` → `CANVAS_API_ID` if the user passed a non-UUID Braze id.
 2. Read the matching report-headers Skill + `braze-tables`.
 3. **Campaign knowledge (required):** Search Confluence for this campaign’s docs (0T2R Campaign Summary, Testing Spec, Offer Spec, Braze Setup, related readouts). Extract every KPI question and requested comparison. Answer them in the report from computed metrics — do not skip because the user only asked for “a report.”
-4. `python fetch_metrics.py <canvas_api_id>` (use `.venv/bin/python` if needed).
+4. `python fetch_metrics.py <canvas_api_id>` (use `.venv/bin/python` if needed). Cloud Agents: `python fetch_metrics.py` after `pip install -r requirements.txt`. Auth: `SNOWFLAKE_PRIVATE_KEY` PEM env (cloud) or `SNOWFLAKE_PRIVATE_KEY_PATH` (laptop).
 5. Validate `metrics_output.json`: **Stop on WARNING or ERROR**.
 6. **Primary deliverable:** Create a **Confluence** page using that Skill’s **mandatory headers** (exact H2/H3 names + order). Fill MVP sections from metrics; Later sections = `_Pending — post-MVP_`.
 7. **Open rates are required** for every campaign: email human open rate always (when email sent); push unique open rate whenever push was sent. Put them under Engagement.
 8. Prefer nesting under the Automating Reports project page (personal space) unless the user names another space/parent.
 9. Return: **Confluence URL** + one-line metric summary + which Skill was used.
 10. **Do not** build PowerPoint unless the user explicitly asks for slides/PPT.
+11. **Do not** open a GitHub pull request unless the user explicitly asks.
 
-## 3. Slack trigger
+## 3. Slack `@Cursor`
 
 See `docs/slack-trigger.md`. Request form:
 
@@ -40,7 +41,22 @@ See `docs/slack-trigger.md`. Request form:
 
 Requires Cloud Agent Snowflake secrets (`.env.example`). Quality gate: DQ in `fetch_metrics.py`.
 
-## 4. Hard rules
+## 4. Linear ticket / Cursor Automation
+
+See `docs/linear-automation.md`.
+
+**Only run** when the Linear issue has label **`campaign-report`** (or the triggering Automation already filtered to that). If a Linear event fires without that label, comment “skipped — not a campaign-report ticket” and stop.
+
+**Required on the issue:** a Canvas id in title or description (`Canvas: <id>`, `CANVAS_API_ID: <uuid>`, or a Braze UUID). If missing: comment on the Linear issue asking for it, **do not** post to Slack, **do not** invent metrics.
+
+After a successful Confluence publish:
+
+- Comment the Confluence URL + one-line metrics on the Linear issue.
+- Post the same to Slack `#campaign-reports` (Automation “Send to Slack” tool).
+
+On DQ WARNING/ERROR or missing secrets/MCP: comment the failure on Linear; **do not** Slack a report link.
+
+## 5. Hard rules
 
 - Scripts compute numbers; never invent metric values for Confluence.
 - Do not invent Braze table/column names — use `braze-tables`.

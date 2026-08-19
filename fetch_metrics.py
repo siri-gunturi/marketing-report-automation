@@ -126,6 +126,32 @@ LEFT JOIN meta m ON TRUE
 """
 
 
+def _der_private_key_from_pem(pem: str) -> bytes:
+    """Load a PEM private key (Cloud Agent secret) into DER PKCS8 bytes."""
+    try:
+        from cryptography.hazmat.backends import default_backend
+        from cryptography.hazmat.primitives import serialization
+    except ImportError as exc:  # pragma: no cover
+        raise RuntimeError(
+            "cryptography is required for SNOWFLAKE_PRIVATE_KEY. "
+            "pip install -r requirements.txt"
+        ) from exc
+
+    pem_text = pem.strip().replace("\\n", "\n")
+    passphrase = os.environ.get("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE")
+    password_bytes = passphrase.encode("utf-8") if passphrase else None
+    key = serialization.load_pem_private_key(
+        pem_text.encode("utf-8"),
+        password=password_bytes,
+        backend=default_backend(),
+    )
+    return key.private_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+
+
 def connect() -> Any:
     if snowflake is None:
         raise RuntimeError(
@@ -136,10 +162,11 @@ def connect() -> Any:
     user = os.environ.get("SNOWFLAKE_USER", SNOWFLAKE_DEFAULTS["user"])
     warehouse = os.environ.get("SNOWFLAKE_WAREHOUSE", SNOWFLAKE_DEFAULTS["warehouse"])
     role = os.environ.get("SNOWFLAKE_ROLE", SNOWFLAKE_DEFAULTS["role"])
-    key_file = os.environ.get(
-        "SNOWFLAKE_PRIVATE_KEY_PATH", SNOWFLAKE_DEFAULTS["private_key_file"]
-    )
     password = os.environ.get("SNOWFLAKE_PASSWORD")
+    pem = os.environ.get("SNOWFLAKE_PRIVATE_KEY")
+    key_file = os.environ.get("SNOWFLAKE_PRIVATE_KEY_PATH") or SNOWFLAKE_DEFAULTS[
+        "private_key_file"
+    ]
 
     kwargs: Dict[str, Any] = {
         "account": account,
@@ -149,9 +176,18 @@ def connect() -> Any:
     }
     if password:
         kwargs["password"] = password
-    else:
+    elif pem:
+        kwargs["authenticator"] = "SNOWFLAKE_JWT"
+        kwargs["private_key"] = _der_private_key_from_pem(pem)
+    elif key_file and Path(key_file).is_file():
         kwargs["authenticator"] = "SNOWFLAKE_JWT"
         kwargs["private_key_file"] = key_file
+    else:
+        raise RuntimeError(
+            "Snowflake JWT auth needs SNOWFLAKE_PRIVATE_KEY (PEM text, for Cloud Agents) "
+            "or SNOWFLAKE_PRIVATE_KEY_PATH pointing at a key file. "
+            "Set SNOWFLAKE_PASSWORD only for password auth."
+        )
 
     return snowflake.connector.connect(**kwargs)
 
